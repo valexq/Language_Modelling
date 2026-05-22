@@ -2,7 +2,10 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 import time
 
+
 class OPTModel:
+
+
     MODEL_NAME = "facebook/opt-1.3b"
     MAX_PROMPT_TOKENS = 800
     MAX_TURNOS_HISTORIAL = 4
@@ -13,6 +16,7 @@ class OPTModel:
         self.conversacion = []
         self.historial = []
         self.tiempo_carga = 0.0
+
 
     def cargar(self):
         print(f"[OPT-1.3B] Cargando '{self.MODEL_NAME}'...")
@@ -27,12 +31,14 @@ class OPTModel:
 
 
     def _construir_prompt(self, mensaje: str) -> str:
-        """Construye un prompt estilo Human/AI con los últimos turnos."""
+
+
         prompt = ""
         for turno in self.conversacion[-self.MAX_TURNOS_HISTORIAL:]:
             prompt += f"Human: {turno['usuario']}\nAI: {turno['respuesta']}\n"
         prompt += f"Human: {mensaje}\nAI:"
         return prompt
+
 
     def responder(
         self,
@@ -63,15 +69,18 @@ class OPTModel:
                 temperature=temperatura,
                 top_p=top_p,
                 top_k=top_k,
+                repetition_penalty=1.3,   # penaliza repetir las mismas frases
+                no_repeat_ngram_size=3,   # impide repetir secuencias de 3 tokens exactas
             )
 
         # OPT suele incluir el prompt en la salida — extraemos solo lo nuevo
         nuevos_tokens = output[0][len_prompt:]
         respuesta = self.tokenizer.decode(nuevos_tokens, skip_special_tokens=True).strip()
 
-        # Cortar si el modelo empieza a simular al usuario
-        if "Human:" in respuesta:
-            respuesta = respuesta.split("Human:")[0].strip()
+        # Cortar si el modelo empieza a simular al usuario o a sí mismo
+        for corte in ["Human:", "AI:", "\nHuman", "\nAI"]:
+            if corte in respuesta:
+                respuesta = respuesta.split(corte)[0].strip()
 
         tiempo = time.time() - t0
         tokens_gen = int(len(nuevos_tokens))
@@ -90,6 +99,7 @@ class OPTModel:
             "tiempo_respuesta": round(tiempo, 3),
             "tokens_generados": tokens_gen,
         }
+
 
     def reiniciar(self):
         self.conversacion = []
@@ -113,28 +123,33 @@ class OPTModel:
             "tokens_total"       : sum(tokens),
             "palabras_prom_resp" : round(sum(palabras) / len(palabras), 1),
         }
+
         print("   MÉTRICAS DE DESEMPEÑO — OPT-1.3B")
+
         for k, v in stats.items():
             print(f"   {k:<28}: {v}")
-        print("=" * 52 + "\n")
+
         return stats
 
     def mostrar_conversacion(self):
         if not self.historial:
             print("Sin historial.")
             return
-        print("\n" + "=" * 52)
+
         print("   HISTORIAL — OPT-1.3B")
-        print("=" * 52)
+
         for t in self.historial:
             print(f"\n  [Turno {t['turno']}]")
             print(f"  Usuario : {t['usuario']}")
             print(f"  Modelo  : {t['modelo']}")
             print(f"  Tiempo  : {t['tiempo_s']} s  |  Tokens: {t['tokens_generados']}")
-        print("=" * 52 + "\n")
+
 
     def conversacion_interactiva(self):
+
+        print("  CHAT CON Meta OPT-1.3B")
         print("  Comandos: salir | reiniciar | metricas | historial")
+
         while True:
             try:
                 entrada = input("Tú     : ").strip()
@@ -155,7 +170,7 @@ class OPTModel:
             else:
                 r = self.responder(entrada)
                 print(f"OPT-1.3B: {r['respuesta']}")
-                print(f"          [{r['tiempo_respuesta']} s | 🔤 {r['tokens_generados']} tokens]\n")
+                print(f"          [ {r['tiempo_respuesta']} s |  {r['tokens_generados']} tokens]\n")
 
 
 if __name__ == "__main__":

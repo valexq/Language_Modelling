@@ -1,9 +1,12 @@
+
 import torch
 from transformers import BlenderbotForConditionalGeneration, BlenderbotTokenizer
 import time
 
 
 class BlenderBotModel:
+
+
     MODEL_NAME = "facebook/blenderbot-1B-distill"
     MAX_CONTEXT_TOKENS = 128  # límite del modelo para el contexto
     MAX_TURNOS_HISTORIAL = 3
@@ -15,16 +18,23 @@ class BlenderBotModel:
         self.historial = []         # métricas
         self.tiempo_carga = 0.0
 
+
     def cargar(self):
         print(f"[BlenderBot] Cargando '{self.MODEL_NAME}'...")
         print("[BlenderBot] Primera ejecución: descarga ~1.9 GB de HuggingFace.")
         t0 = time.time()
         self.tokenizer = BlenderbotTokenizer.from_pretrained(self.MODEL_NAME)
         self.model = BlenderbotForConditionalGeneration.from_pretrained(self.MODEL_NAME)
+        # El generation_config descargado de HuggingFace trae max_new_tokens y max_length
+        # simultáneamente, lo que genera el warning de conflicto. Los limpiamos aquí
+        # para que el control de longitud quede exclusivamente en cada llamada a generate().
+        self.model.generation_config.max_new_tokens = None
+        self.model.generation_config.max_length = None
         self.model.eval()
         self.tiempo_carga = time.time() - t0
         print(f"[BlenderBot] Modelo listo en {self.tiempo_carga:.2f} s\n")
         return self.tiempo_carga
+
 
     def _construir_contexto(self, mensaje: str) -> str:
         turnos = self.historial_texto[-self.MAX_TURNOS_HISTORIAL:]
@@ -38,7 +48,7 @@ class BlenderBotModel:
     def responder(
         self,
         mensaje: str,
-        max_new_tokens: int = 100,
+        max_length_salida: int = 128,
         num_beams: int = 1,
         temperatura: float = 0.7,
     ) -> dict:
@@ -51,7 +61,7 @@ class BlenderBotModel:
         # Construir contexto con historial
         contexto = self._construir_contexto(mensaje)
 
-        # Tokenizar el contexto completo
+        # Tokenizar el contexto — este es el input del ENCODER
         inputs = self.tokenizer(
             contexto,
             return_tensors="pt",
@@ -59,11 +69,13 @@ class BlenderBotModel:
             max_length=self.MAX_CONTEXT_TOKENS,
         )
 
-        # Generar respuesta con el decoder
+        # Generar respuesta con el DECODER (Seq2Seq)
+        # max_length aquí controla la longitud de la salida del decoder,
+        # NO de input+output combinados como en decoder-only.
         with torch.no_grad():
             output_ids = self.model.generate(
                 **inputs,
-                max_new_tokens=max_new_tokens,
+                max_length=max_length_salida,   # fix: Seq2Seq usa max_length en el decoder
                 num_beams=num_beams,
                 do_sample=(num_beams == 1),
                 temperature=temperatura if num_beams == 1 else 1.0,
@@ -122,7 +134,7 @@ class BlenderBotModel:
 
         for k, v in stats.items():
             print(f"   {k:<28}: {v}")
-        print("=" * 52 + "\n")
+
         return stats
 
     def mostrar_conversacion(self):
@@ -164,7 +176,7 @@ class BlenderBotModel:
             else:
                 r = self.responder(entrada)
                 print(f"BlenderBot  : {r['respuesta']}")
-                print(f"              [{r['tiempo_respuesta']} s | 🔤 {r['tokens_generados']} tokens]\n")
+                print(f"              [{r['tiempo_respuesta']} s |  {r['tokens_generados']} tokens]\n")
 
 
 if __name__ == "__main__":
