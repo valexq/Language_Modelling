@@ -57,7 +57,7 @@ Proyecto/
 ## Instalación
 
 ```bash
-pip install torch transformers accelerate sentencepiece
+pip install -r requirements.txt
 ```
 
 ## Ejecución
