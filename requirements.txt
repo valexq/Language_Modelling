@@ -1,5 +1,18 @@
 # Instalar con: pip install -r requirements.txt
+
+# --- Núcleo de los modelos (LLM + SLM) ---
 torch>=2.0.0
 transformers>=4.40.0
 accelerate>=0.27.0
-sentencepiece>=0.1.99
+sentencepiece>=0.1.99   # tokenizer SPM usado por T5/Flan-T5 y BlenderBot
+
+# --- Métricas de sistema (memoria RAM consumida) ---
+psutil>=5.9.0
+
+# --- Notebook comparativo e informe ---
+pandas>=2.0.0           # tablas de resultados
+matplotlib>=3.7.0       # gráficas comparativas
+jupyter>=1.0.0          # ejecución de notebooks
+
+# --- Informe técnico .docx ---
+python-docx>=1.1.0
