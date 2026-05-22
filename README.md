@@ -46,8 +46,8 @@ Proyecto/
 │   ├── 01_opt.ipynb
 │   ├── 02_bloom.ipynb
 │   ├── 03_blenderbot.ipynb
-│   ├── 04_qwen.ipynb
-│   └── 05_phi2.ipynb
+│   ├── 04_
+│   └── 05_
 │
 ├── informe/
 │
