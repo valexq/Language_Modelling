@@ -5,6 +5,7 @@ import time
 
 class BLOOMModel:
 
+
     MODEL_NAME = "bigscience/bloom-560m"
     MAX_PROMPT_TOKENS = 500
     MAX_TURNOS_HISTORIAL = 3
@@ -17,9 +18,7 @@ class BLOOMModel:
         self.tiempo_carga = 0.0
         self.idioma = "es"   # 'es' para español, 'en' para inglés
 
-    # ------------------------------------------------------------------
-    # CARGA
-    # ------------------------------------------------------------------
+
     def cargar(self):
         print(f"[BLOOM-560m] Cargando '{self.MODEL_NAME}'...")
         print("[BLOOM-560m] Primera ejecución: descarga ~1.1 GB de HuggingFace.")
@@ -30,6 +29,7 @@ class BLOOMModel:
         self.tiempo_carga = time.time() - t0
         print(f"[BLOOM-560m] Modelo listo en {self.tiempo_carga:.2f} s\n")
         return self.tiempo_carga
+
 
     def _construir_prompt(self, mensaje: str) -> str:
         if self.idioma == "es":
@@ -44,6 +44,7 @@ class BLOOMModel:
             prompt += f"{etiq_user}: {turno['usuario']}\n{etiq_bot}: {turno['respuesta']}\n"
         prompt += f"{etiq_user}: {mensaje}\n{etiq_bot}:"
         return prompt
+
 
     def responder(
         self,
@@ -74,13 +75,15 @@ class BLOOMModel:
                 temperature=temperatura,
                 top_p=top_p,
                 top_k=top_k,
+                repetition_penalty=1.3,
+                no_repeat_ngram_size=3,
             )
 
         nuevos_tokens = output[0][len_prompt:]
         respuesta = self.tokenizer.decode(nuevos_tokens, skip_special_tokens=True).strip()
 
-        # Evitar que simule al usuario
-        for corte in ["Usuario:", "Human:", "\nUsuario", "\nHuman"]:
+        # Cortar si el modelo simula al usuario o repite el rol de asistente
+        for corte in ["Usuario:", "Human:", "Asistente:", "AI:", "\nUsuario", "\nHuman"]:
             if corte in respuesta:
                 respuesta = respuesta.split(corte)[0].strip()
 
@@ -104,8 +107,9 @@ class BLOOMModel:
             "tokens_generados": tokens_gen,
         }
 
+
     def set_idioma(self, idioma: str):
-        """Cambia el idioma del prompt. Opciones: 'es', 'en'"""
+
         self.idioma = idioma
         print(f"[BLOOM-560m] Idioma cambiado a: {'Español' if idioma == 'es' else 'English'}\n")
 
@@ -179,7 +183,7 @@ class BLOOMModel:
             else:
                 r = self.responder(entrada)
                 print(f"BLOOM-560m : {r['respuesta']}")
-                print(f"             [ {r['tiempo_respuesta']} s | 🔤 {r['tokens_generados']} tokens]\n")
+                print(f"             [ {r['tiempo_respuesta']} s |  {r['tokens_generados']} tokens]\n")
 
 
 if __name__ == "__main__":
