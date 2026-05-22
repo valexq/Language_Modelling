@@ -71,7 +71,7 @@ Todos los modelos fueron evaluados con:
 
 - Los mismos prompts en cada prueba
 - Parámetros de generación equivalentes
-- Conversaciones de 5 turnos multi-turno
+- Conversaciones de 3 turnos multi-turno
 - Métricas homogéneas registradas por turno
 
 Parámetros utilizados:
